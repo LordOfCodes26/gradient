@@ -11,6 +11,7 @@ import requests
 
 GAMES_TO_TASK_ID_RANGE: dict[str, tuple[int, int]] = {
     "goofspiel":   (0,         99_999_999),
+    "goof_spiel":  (0,         99_999_999),  # tournament payload name (registry key)
     "liars_dice":  (100000000, 199_999_999),
     "leduc_poker": (200000000, 299_999_999),
     "gin_rummy":   (300000000, 399_999_999),
@@ -18,7 +19,25 @@ GAMES_TO_TASK_ID_RANGE: dict[str, tuple[int, int]] = {
     "backgammon":  (500000000, 599_999_999),
     "hex":         (600000000, 699_999_999),
     "clobber":     (700000000, 799_999_999),
+    "alfworld":    (800000000, 899_999_999),
 }
+
+# Payload / registry names that differ from GAMES_TO_TASK_ID_RANGE keys
+ENVIRONMENT_NAME_ALIASES: dict[str, str] = {
+    "goof_spiel": "goofspiel",
+}
+
+
+def get_task_id_range(environment_name: str) -> tuple[int, int]:
+    """Resolve environment_name (including aliases) to a task ID range."""
+    canonical = ENVIRONMENT_NAME_ALIASES.get(environment_name, environment_name)
+    if canonical not in GAMES_TO_TASK_ID_RANGE:
+        known = sorted(set(GAMES_TO_TASK_ID_RANGE) | set(ENVIRONMENT_NAME_ALIASES))
+        raise ValueError(
+            f"Unknown environment_name {environment_name!r} "
+            f"(resolved to {canonical!r}). Known: {known}"
+        )
+    return GAMES_TO_TASK_ID_RANGE[canonical]
 
 
 # ---------------------------------------------------------------------------

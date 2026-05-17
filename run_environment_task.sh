@@ -1,7 +1,14 @@
 #!/bin/bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$SCRIPT_DIR/run_environment.local.env" ]; then
+  # shellcheck source=/dev/null
+  source "$SCRIPT_DIR/run_environment.local.env"
+fi
 
 # Default GPU configuration (use all GPUs if not specified)
-GPUS="all"
+GPUS="${GPUS:-all}"
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -33,35 +40,29 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-TASK_ID="1"
+TASK_ID="${TASK_ID:-1}"
 
-# List of models to test (add or remove models as needed)
-MODELS=(
-  # "unsloth/Llama-3.2-3B-Instruct"
-  # "Qwen/Qwen3-4B-Instruct-2507"
-  # "mistralai/Mistral-7B-Instruct-v0.3"
-  # "mistralai/Mistral-7B-Instruct-v0.2"
-  # "Qwen/Qwen2.5-3B-Instruct"
-  # "Qwen/Qwen2.5-7B-Instruct"
-  # "Qwen/Qwen2-7B-Instruct"
-  # "codellama/CodeLlama-7b-Instruct-hf"
-  # "NousResearch/Hermes-3-Llama-3.2-3B"
-)
+# List of models to test — set MODELS in run_environment.local.env or here
+if [ ${#MODELS[@]:-0} -eq 0 ]; then
+  MODELS=(
+    # "unsloth/Llama-3.2-3B-Instruct"
+    # "Qwen/Qwen3-4B-Instruct-2507"
+    "Qwen/Qwen2.5-3B-Instruct"
+  )
+fi
 
-DATASET="https://huggingface.co/datasets/TuringEnterprises/Turing-Open-Reasoning/resolve/main/Computational_STEM_QA_Dataset.json?download=true"
-DATASET_TYPE='{
-  "environment_name": "liars_dice"
-}'
-FILE_FORMAT="s3"
-HOURS_TO_COMPLETE=3
-PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+DATASET="${DATASET:-dummy}"
+DATASET_TYPE="${DATASET_TYPE:-'{\"environment_name\": \"liars_dice\"}'}"
+FILE_FORMAT="${FILE_FORMAT:-s3}"
+HOURS_TO_COMPLETE="${HOURS_TO_COMPLETE:-3}"
+MAX_STEPS="${MAX_STEPS:-900}"
+PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
-# For uploading the outputs
-HUGGINGFACE_TOKEN=""
-WANDB_TOKEN=""
-HUGGINGFACE_USERNAME=""
-EXPECTED_REPO_NAME=""
-DOCKER_BUILDKIT=0.15
+HUGGINGFACE_TOKEN="${HUGGINGFACE_TOKEN:-}"
+WANDB_TOKEN="${WANDB_TOKEN:-${WANDB_API_KEY:-}}"
+HUGGINGFACE_USERNAME="${HUGGINGFACE_USERNAME:-}"
+EXPECTED_REPO_NAME="${EXPECTED_REPO_NAME:-tournament-env-batch}"
+DOCKER_BUILDKIT="${DOCKER_BUILDKIT:-1}"
 
 CHECKPOINTS_DIR="$(pwd)/secure_checkpoints"
 OUTPUTS_DIR="$(pwd)/outputs"
@@ -155,7 +156,7 @@ for MODEL in "${MODELS[@]}"; do
     --hours-to-complete "$HOURS_TO_COMPLETE" \
     --expected-repo-name "$LOCAL_EXPECTED_REPO_NAME" \
     --wandb-mode "online" \
-    --max-steps 900
+    --max-steps "$MAX_STEPS"
 
   TRAIN_CONTAINER_STATUS=0
   

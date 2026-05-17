@@ -212,6 +212,10 @@ config.ini
 secrets.json
 .env.local
 .env.production
+.trainer.env
+examples/run_enviroment.local.env
+run_environment.local.env
+.environment_server_urls.txt
 
 # Large files
 *.zip

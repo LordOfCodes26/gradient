@@ -40,7 +40,7 @@ from trl.trainer.utils import use_adapter
 
 from utility import log_info
 from model_utility import is_reasoning_tokenizer
-from envs import GAMES_TO_TASK_ID_RANGE
+from envs.shared_env import get_task_id_range
 from envs.env_configs import EnvTrainingConfig, get_env_config
 
 LOCAL_RANK = int(os.getenv("LOCAL_RANK", "0"))
@@ -753,7 +753,7 @@ def main():
             log_info(f"Created output directory: {training_args.output_dir}")
             
         # Limit to at most 200_000 samples to avoid creating too large a dataset
-        start_idx, end_idx = GAMES_TO_TASK_ID_RANGE[training_args.environment_name]
+        start_idx, end_idx = get_task_id_range(training_args.environment_name)
         max_samples = 200_000
         total_range = end_idx - start_idx
         if total_range > max_samples:

@@ -1,0 +1,66 @@
+# Trainer API + optional env server pool for local/staging deployment.
+#
+# Usage (Linux host with NVIDIA Container Toolkit):
+#   cp .trainer.env.example .trainer.env   # fill secrets
+#   docker compose -f docker-compose.trainer.yml build
+#   docker compose -f docker-compose.trainer.yml up -d trainer-api
+#
+# EnvTask training jobs are started by the API; card-game servers use MCTS API:
+#   docker compose -f docker-compose.trainer.yml --profile env-servers up -d
+
+services:
+  trainer-api:
+    build:
+      context: .
+      dockerfile: dockerfiles/trainer-api.Dockerfile
+    ports:
+      - "${TRAINER_API_PORT:-8001}:8001"
+    env_file:
+      - .trainer.env
+    environment:
+      ORCHESTRATOR_IPS: ${ORCHESTRATOR_IPS:-127.0.0.1}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./secure_checkpoints:/cache:rw
+      - ./outputs:/app/checkpoints:rw
+      - /tmp/trainer/repos:/tmp/trainer/repos:rw
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  env-server-0:
+    profiles: [env-servers]
+    image: phoenixbeaudry/game:mcts-api
+    networks: [agent_eval_net]
+    expose:
+      - "8000"
+
+  env-server-1:
+    profiles: [env-servers]
+    image: phoenixbeaudry/game:mcts-api
+    networks: [agent_eval_net]
+    expose:
+      - "8000"
+
+  env-server-2:
+    profiles: [env-servers]
+    image: phoenixbeaudry/game:mcts-api
+    networks: [agent_eval_net]
+    expose:
+      - "8000"
+
+  env-server-3:
+    profiles: [env-servers]
+    image: phoenixbeaudry/game:mcts-api
+    networks: [agent_eval_net]
+    expose:
+      - "8000"
+
+networks:
+  agent_eval_net:
+    driver: bridge

@@ -1,24 +1,32 @@
 #!/bin/bash
+set -euo pipefail
 
-TASK_ID="1"
-MODEL=""
-DATASET="dummy"
-DATASET_TYPE='{
-  "environment_name": "gin_rummy"
-}'
-FILE_FORMAT="s3"
-HOURS_TO_COMPLETE=3
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Load secrets and overrides from gitignored local env (see run_enviroment.local.env.example)
+if [ -f "$SCRIPT_DIR/run_enviroment.local.env" ]; then
+  # shellcheck source=/dev/null
+  source "$SCRIPT_DIR/run_enviroment.local.env"
+fi
+
+TASK_ID="${TASK_ID:-1}"
+MODEL="${MODEL:-}"
+DATASET="${DATASET:-dummy}"
+DATASET_TYPE="${DATASET_TYPE:-'{\"environment_name\": \"gin_rummy\"}'}"
+FILE_FORMAT="${FILE_FORMAT:-s3}"
+HOURS_TO_COMPLETE="${HOURS_TO_COMPLETE:-3}"
+MAX_STEPS="${MAX_STEPS:-}"
 
 # ── Wandb ──────────────────────────────────────────────────────────────────
-# Set WANDB_TOKEN to enable online logging.
-# Leave it empty (WANDB_TOKEN="") to fall back to offline mode automatically.
-WANDB_TOKEN=""
-WANDB_PROJECT="tournament-environments"   # project name on wandb.ai (change freely)
+# Set WANDB_TOKEN or WANDB_API_KEY to enable online logging.
+WANDB_TOKEN="${WANDB_TOKEN:-${WANDB_API_KEY:-}}"
+WANDB_PROJECT="${WANDB_PROJECT:-tournament-environments}"
 
 # ── HuggingFace upload ─────────────────────────────────────────────────────
-HUGGINGFACE_USERNAME=""
-HUGGINGFACE_TOKEN=""
-EXPECTED_REPO_NAME=""
+HUGGINGFACE_USERNAME="${HUGGINGFACE_USERNAME:-}"
+HUGGINGFACE_TOKEN="${HUGGINGFACE_TOKEN:-}"
+EXPECTED_REPO_NAME="${EXPECTED_REPO_NAME:-tournament-env-smoke}"
 LOCAL_FOLDER="/app/checkpoints/$TASK_ID/$EXPECTED_REPO_NAME"
 DOCKER_BUILDKIT=1
 
@@ -35,9 +43,11 @@ else
   echo "[wandb] No token set — OFFLINE mode (logs saved locally inside container)"
 fi
 
+cd "$REPO_ROOT"
+
 # ── Directory setup ────────────────────────────────────────────────────────
-CHECKPOINTS_DIR="$(pwd)/secure_checkpoints"
-OUTPUTS_DIR="$(pwd)/outputs"
+CHECKPOINTS_DIR="${CHECKPOINTS_DIR:-$REPO_ROOT/secure_checkpoints}"
+OUTPUTS_DIR="${OUTPUTS_DIR:-$REPO_ROOT/outputs}"
 mkdir -p "$CHECKPOINTS_DIR"
 chmod 777 "$CHECKPOINTS_DIR"
 mkdir -p "$OUTPUTS_DIR"
@@ -119,7 +129,8 @@ docker run --rm --gpus all \
   --hours-to-complete "$HOURS_TO_COMPLETE" \
   --expected-repo-name "$EXPECTED_REPO_NAME" \
   --wandb-mode "$WANDB_MODE" \
-  --wandb-project "$WANDB_PROJECT" || true
+  --wandb-project "$WANDB_PROJECT" \
+  ${MAX_STEPS:+--max-steps "$MAX_STEPS"} || true
 
 # Batalkan Watchdog jika proses trainer selesai lebih cepat secara natural
 kill $TIMER_PID 2>/dev/null || true

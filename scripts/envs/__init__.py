@@ -25,7 +25,7 @@ from envs.leduc_poker_env import (
     rollout_reward_func as leduc_poker_rollout_reward_func,
 )
 from envs.env_configs import EnvTrainingConfig, get_env_config
-from envs.shared_env import GAMES_TO_TASK_ID_RANGE
+from envs.shared_env import GAMES_TO_TASK_ID_RANGE, get_task_id_range
 
 __all__ = [
     "alfworld_rollout_first_prompt_and_completion_parallelized",
@@ -47,4 +47,5 @@ __all__ = [
     "EnvTrainingConfig",
     "get_env_config",
     "GAMES_TO_TASK_ID_RANGE",
+    "get_task_id_range",
 ]

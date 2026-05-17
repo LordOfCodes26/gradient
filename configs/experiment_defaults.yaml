@@ -1,0 +1,36 @@
+# Default WandB and experiment metadata for local EnvTask runs.
+# Override per run via environment variables or run_experiment.sh arguments.
+
+wandb:
+  project: tournament-environments
+  # entity: your-wandb-team  # optional
+  tags:
+    - env-task
+    - grpo
+  notes: "Environment tournament GRPO run"
+
+# Suggested short runs while iterating (GPU host)
+smoke:
+  hours_to_complete: 1
+  max_steps: 50
+  environments:
+    - liars_dice
+    - gin_rummy
+
+# Full training profile (closer to tournament bracket)
+production:
+  hours_to_complete: 3
+  max_steps: 900
+  environments:
+    - liars_dice
+    - gin_rummy
+    - leduc_poker
+    - goof_spiel
+
+# Games to validate when new rules are published (see docs/RULES_ALIGNMENT.md)
+rules_matrix:
+  - goof_spiel
+  - liars_dice
+  - leduc_poker
+  - gin_rummy
+  - alfworld
